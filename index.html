@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+=====================================================================
+  CRYS_REPORT — GERADOR DE RELATÓRIOS
+  Estilo: neo-brutalista (bordas pretas grossas + sombra dura)
+          + estética hacker (terminal, scanlines, neon roxo)
+
+  COMO USAR:
+    1) Preencha os dados do relatório no painel da esquerda.
+    2) Escreva direto na "folha" (é editável) usando a barra de
+       ferramentas: títulos, listas, tabelas, bloco terminal...
+    3) Exporte em Word (.docx) ou PDF pelos botões do topo.
+  O rascunho é salvo sozinho no navegador.
+
+  ARQUIVOS:
+    css/style.css          -> visual (cores em :root)
+    js/app.js              -> editor, modelos e painel (CONFIG no topo)
+    js/exportar-word.js    -> gera o .docx (Word) do zero
+    js/exportar-pdf.js     -> gera o PDF (página A4, com paginação)
+=====================================================================
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRYS_REPORT // Gerador de relatórios</title>
+  <meta name="claude:search" content="Editor de relatórios no navegador: preencha os dados, escreva o texto numa folha A4 editável com títulos, listas, tabelas e blocos de destaque, e exporte em Word (.docx) ou PDF. Visual escuro neo-brutalista com estética de terminal hacker, bordas pretas grossas, sombra dura e neon roxo. Parecido com um processador de texto simples ou gerador de laudos e ordens de serviço." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- ===================== BARRA SUPERIOR ===================== -->
+  <div class="wrap nav-wrap">
+    <nav class="nav card">
+      <span class="logo">&gt;_ <b>CRYS</b>_REPORT<span class="blink">_</span></span>
+      <div class="nav-acoes">
+        <button class="btn btn-dark" id="bt-word" type="button">⤓ Word <small>.docx</small></button>
+        <button class="btn btn-yellow" id="bt-pdf" type="button">⤓ PDF</button>
+      </div>
+    </nav>
+  </div>
+
+  <main class="wrap app">
+    <!-- ===================== PAINEL LATERAL ===================== -->
+    <aside class="painel">
+      <section class="card bloco">
+        <h2 class="bloco-tit">Dados do <span>relatório</span></h2>
+        <p class="bloco-sub">cat relatorio.conf</p>
+
+        <label class="campo"><span>Título</span><input data-k="titulo" type="text" /></label>
+        <label class="campo"><span>Subtítulo</span><input data-k="subtitulo" type="text" /></label>
+        <div class="duo">
+          <label class="campo"><span>Nº / código</span><input data-k="numero" type="text" /></label>
+          <label class="campo"><span>Data</span><input data-k="data" type="date" /></label>
+        </div>
+        <label class="campo"><span>Status</span>
+          <select data-k="status">
+            <option>Concluído</option><option>Em andamento</option>
+            <option>Pendente</option><option>Rascunho</option>
+          </select>
+        </label>
+        <label class="campo"><span>Responsável</span><input data-k="autor" type="text" /></label>
+        <label class="campo"><span>Empresa / setor</span><input data-k="empresa" type="text" /></label>
+        <label class="campo"><span>Cliente / destinatário</span><input data-k="cliente" type="text" /></label>
+      </section>
+
+      <section class="card bloco">
+        <h2 class="bloco-tit">Visual da <span>folha</span></h2>
+        <p class="bloco-sub">vale para a tela e para os arquivos</p>
+        <div class="pills" id="temas" role="group" aria-label="Tema da folha"></div>
+        <div class="cores" id="cores" role="group" aria-label="Cor de destaque"></div>
+      </section>
+
+      <section class="card bloco">
+        <h2 class="bloco-tit">Modelos</h2>
+        <p class="bloco-sub">começar a partir de</p>
+        <div class="modelos" id="modelos"></div>
+        <p class="nota">Os modelos trazem texto de exemplo: troque pelo seu.</p>
+      </section>
+
+      <div class="stats">
+        <div class="stat card"><b id="st-palavras">0</b><small>palavras</small></div>
+        <div class="stat card"><b id="st-leitura">0 min</b><small>leitura</small></div>
+      </div>
+    </aside>
+
+    <!-- ===================== ÁREA DA FOLHA ===================== -->
+    <section class="area">
+      <!-- Barra de ferramentas (data-cmd = ação executada no editor) -->
+      <div class="toolbar card" id="toolbar" role="toolbar" aria-label="Formatação">
+        <div class="grupo">
+          <button data-cmd="p" title="Parágrafo">¶</button>
+          <button data-cmd="h2" title="Título de seção">H2</button>
+          <button data-cmd="h3" title="Subtítulo">H3</button>
+        </div>
+        <div class="grupo">
+          <button data-cmd="bold" title="Negrito (Ctrl+B)"><b>B</b></button>
+          <button data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
+          <button data-cmd="underline" title="Sublinhado (Ctrl+U)"><u>U</u></button>
+        </div>
+        <div class="grupo">
+          <button data-cmd="ul" title="Lista">▸ Lista</button>
+          <button data-cmd="ol" title="Lista numerada">01. Lista</button>
+          <button data-cmd="quote" title="Bloco de destaque (terminal)">&gt;_ Destaque</button>
+          <button data-cmd="hr" title="Divisor">— Divisor</button>
+        </div>
+        <div class="grupo">
+          <button data-cmd="tabela" title="Inserir tabela 3×3">⊞ Tabela</button>
+          <button data-cmd="linha" title="Adicionar linha na tabela">+ Linha</button>
+          <button data-cmd="coluna" title="Adicionar coluna na tabela">+ Coluna</button>
+          <button data-cmd="tirarLinha" title="Remover linha da tabela">− Linha</button>
+        </div>
+        <div class="grupo">
+          <button data-cmd="limpar" title="Limpar formatação">⌫ Formato</button>
+          <button data-cmd="undo" title="Desfazer (Ctrl+Z)">↶</button>
+          <button data-cmd="redo" title="Refazer (Ctrl+Y)">↷</button>
+        </div>
+      </div>
+
+      <!-- A FOLHA: o cabeçalho vem do painel; o corpo é editável -->
+      <article class="paper" id="paper" data-doc="escuro">
+        <header class="doc-head">
+          <div class="doc-top">
+            <span class="doc-logo">&gt;_ <b>CRYS</b>_REPORT</span>
+            <span class="doc-num" id="d-numero"></span>
+          </div>
+          <span class="doc-tag"><i></i><span id="d-status"></span></span>
+          <h1 class="doc-title" id="d-titulo"></h1>
+          <p class="doc-sub" id="d-subtitulo"></p>
+          <div class="doc-meta">
+            <div><small>Responsável</small><b id="d-autor"></b></div>
+            <div><small>Empresa / setor</small><b id="d-empresa"></b></div>
+            <div><small>Cliente</small><b id="d-cliente"></b></div>
+            <div><small>Data</small><b id="d-data"></b></div>
+          </div>
+        </header>
+
+        <div class="doc-body" id="editor" contenteditable="true" spellcheck="true"
+             aria-label="Texto do relatório"></div>
+
+        <footer class="doc-foot">
+          <span>// gerado com CRYS_REPORT</span><span id="d-rodape"></span>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Bibliotecas: JSZip (monta o .docx), html2canvas + jsPDF (montam o PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="js/exportar-word.js"></script>
+  <script src="js/exportar-pdf.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
